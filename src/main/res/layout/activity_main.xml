@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FAFAFA"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <Button
+            android:id="@+id/btnPick"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1 · Pick image from gallery" />
+
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Pick a photo of an NFC-e receipt or of its QR code."
+            android:textColor="#424242" />
+
+        <TextView
+            android:id="@+id/txtError"
+            style="@style/Mono"
+            android:layout_marginTop="12dp"
+            android:background="#FFEBEE"
+            android:padding="10dp"
+            android:textColor="#B71C1C"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/imgPreview"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_marginTop="12dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="Picked image"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <!-- QR section -->
+        <LinearLayout
+            android:id="@+id/sectionQr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView style="@style/Section" android:text="QR code" />
+
+            <ImageView
+                android:id="@+id/imgQr"
+                android:layout_width="180dp"
+                android:layout_height="180dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:contentDescription="QR code found in the image"
+                android:scaleType="fitCenter" />
+
+            <TextView android:id="@+id/txtQrRaw" style="@style/Mono" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/btnCopyQr" style="@style/RowButton" android:text="Copy QR text" />
+                <Button android:id="@+id/btnOpenQr" style="@style/RowButton" android:text="Open in browser" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/txtQrInfo" style="@style/Mono" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/lblDecodeLog"
+            style="@style/Section"
+            android:text="How the QR search went"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/txtDecodeLog"
+            style="@style/Mono"
+            android:textColor="#616161"
+            android:visibility="gone" />
+
+        <!-- SEFAZ section -->
+        <TextView style="@style/Section" android:text="2 · Get the SEFAZ data" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/btnFetchDirect"
+                style="@style/RowButton"
+                android:enabled="false"
+                android:text="Direct (code)" />
+            <Button
+                android:id="@+id/btnFetchBrowser"
+                style="@style/RowButton"
+                android:enabled="false"
+                android:text="Browser (WebView)" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Direct: the app downloads the page itself and replays the form. Browser: a real browser view below runs the page's scripts."
+            android:textColor="#757575"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnReadNow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Read page now"
+            android:visibility="gone" />
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="380dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/sectionFetch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView style="@style/Section" android:text="SEFAZ response" />
+
+            <TextView android:id="@+id/txtFetchSummary" style="@style/Mono" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/btnCopyBody" style="@style/RowButton" android:text="Copy HTML/XML" />
+                <Button android:id="@+id/btnCopyText" style="@style/RowButton" android:text="Copy as text" />
+                <Button android:id="@+id/btnToggle" style="@style/RowButton" android:text="Show raw" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtBody"
+                style="@style/Mono"
+                android:background="#FFFFFF"
+                android:padding="8dp" />
+        </LinearLayout>
+
+        <!-- Report -->
+        <LinearLayout
+            android:id="@+id/sectionReport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <Button android:id="@+id/btnCopyReport" style="@style/RowButton" android:text="Copy full report" />
+            <Button android:id="@+id/btnShareReport" style="@style/RowButton" android:text="Share report" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

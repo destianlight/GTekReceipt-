@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GTek-Recibo icon, background layer (green to blue). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<group android:scaleX="0.2109375" android:scaleY="0.2109375">
+<path android:pathData="M0,0 H512 V512 H0 Z">
+  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="512" android:endY="512" android:startColor="#FF12A16B" android:endColor="#FF1257B8"/></aapt:attr>
+</path>
+<path android:fillColor="#0FFFFFFF" android:pathData="M270,70 A150,150 0 1,0 570,70 A150,150 0 1,0 270,70 Z"/>
+</group>
+</vector>
