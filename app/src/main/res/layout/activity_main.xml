@@ -89,13 +89,37 @@
             android:visibility="gone" />
 
         <!-- SEFAZ section -->
-        <Button
-            android:id="@+id/btnFetch"
+        <TextView style="@style/Section" android:text="2 · Get the SEFAZ data" />
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:enabled="false"
-            android:text="2 · Get SEFAZ data" />
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/btnFetchDirect"
+                style="@style/RowButton"
+                android:enabled="false"
+                android:text="Direct (code)" />
+            <Button
+                android:id="@+id/btnFetchBrowser"
+                style="@style/RowButton"
+                android:enabled="false"
+                android:text="Browser (WebView)" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Direct: the app downloads the page itself and replays the form. Browser: a real browser view below runs the page's scripts."
+            android:textColor="#757575"
+            android:textSize="12sp" />
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="380dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/sectionFetch"

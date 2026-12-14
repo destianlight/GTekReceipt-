@@ -12,9 +12,18 @@ android {
         applicationId = "com.gtek.gtekreceipt"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
+        // CI build number, so every new build counts as a newer version on the phone.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "0.1.$build"
+
+        // Only 64-bit ARM phones (every phone from the last ~7 years). ML Kit's bundled model
+        // ships native code per CPU type, so this alone cuts the APK by more than half.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
+
+    // Keep only English and Portuguese strings from the libraries.
+    androidResources { localeFilters += listOf("en", "pt") }
 
     signingConfigs {
         // A fixed debug key kept in the repo, so each new CI build installs over the last one
@@ -32,6 +41,35 @@ android {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("debug")
         }
+        getByName("release") {
+            // R8: shrink, optimise and obfuscate code, then drop unused resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Same test key as debug, so release and debug builds install over each other.
+            // Swap for a real key before any store release.
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += listOf(
+                "META-INF/*.version",
+                "META-INF/*.kotlin_module",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "kotlin/**",
+                "DebugProbesKt.bin",
+            )
+        }
+    }
+
+    dependenciesInfo {
+        // Don't embed the Google-only dependency metadata block in the APK.
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

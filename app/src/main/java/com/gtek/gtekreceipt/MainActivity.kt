@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Button
+import android.webkit.WebView
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -39,7 +40,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var txtQrInfo: TextView
     private lateinit var lblDecodeLog: View
     private lateinit var txtDecodeLog: TextView
-    private lateinit var btnFetch: Button
+    private lateinit var btnFetchDirect: Button
+    private lateinit var btnFetchBrowser: Button
+    private lateinit var webView: WebView
     private lateinit var sectionFetch: View
     private lateinit var txtFetchSummary: TextView
     private lateinit var txtBody: TextView
@@ -73,7 +76,9 @@ class MainActivity : ComponentActivity() {
         txtQrInfo = findViewById(R.id.txtQrInfo)
         lblDecodeLog = findViewById(R.id.lblDecodeLog)
         txtDecodeLog = findViewById(R.id.txtDecodeLog)
-        btnFetch = findViewById(R.id.btnFetch)
+        btnFetchDirect = findViewById(R.id.btnFetchDirect)
+        btnFetchBrowser = findViewById(R.id.btnFetchBrowser)
+        webView = findViewById(R.id.webView)
         sectionFetch = findViewById(R.id.sectionFetch)
         txtFetchSummary = findViewById(R.id.txtFetchSummary)
         txtBody = findViewById(R.id.txtBody)
@@ -85,7 +90,8 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.btnCopyQr).setOnClickListener { qrInfo?.let { copy("QR text", it.raw) } }
         findViewById<Button>(R.id.btnOpenQr).setOnClickListener { openInBrowser() }
-        btnFetch.setOnClickListener { onFetch() }
+        btnFetchDirect.setOnClickListener { onFetch(browser = false) }
+        btnFetchBrowser.setOnClickListener { onFetch(browser = true) }
         findViewById<Button>(R.id.btnCopyBody).setOnClickListener { fetch?.let { copy(if (it.isXml) "XML" else "HTML", it.body) } }
         findViewById<Button>(R.id.btnCopyText).setOnClickListener { fetch?.let { copy("Text", if (it.isXml) it.body else Nfce.htmlToText(it.body)) } }
         btnToggle.setOnClickListener { showRaw = !showRaw; renderBody() }
@@ -187,9 +193,9 @@ class MainActivity : ComponentActivity() {
             }
         }.trim()
 
-        btnFetch.isEnabled = info.url != null
+        setFetchEnabled(info.url != null)
         setStatus(
-            if (info.url != null) "QR code found. Press “Get SEFAZ data” to download the receipt page."
+            if (info.url != null) "QR code found. Try “Direct” and “Browser” below to get the receipt."
             else "QR code found, but it is not a web link, so there is nothing to fetch."
         )
     }
@@ -212,25 +218,41 @@ class MainActivity : ComponentActivity() {
 
     // ---------- Step 2: QR link → SEFAZ ----------
 
-    private fun onFetch() {
+    private fun setFetchEnabled(on: Boolean) {
+        btnFetchDirect.isEnabled = on
+        btnFetchBrowser.isEnabled = on
+    }
+
+    private fun onFetch(browser: Boolean) {
         val url = qrInfo?.url ?: return
         job?.cancel()
         clearError()
         fetch = null
         sectionFetch.visibility = View.GONE
-        btnFetch.isEnabled = false
+        setFetchEnabled(false)
         btnPick.isEnabled = false
-        setStatus("Contacting SEFAZ…\n$url")
+        val modeName = if (browser) "Browser" else "Direct"
+        if (browser) {
+            webView.visibility = View.VISIBLE
+        } else {
+            webView.stopLoading()
+            webView.visibility = View.GONE
+        }
+        setStatus("$modeName: contacting SEFAZ…\n$url")
         job = lifecycleScope.launch {
             try {
-                val r = Sefaz.fetch(url)
+                val r = if (browser) BrowserFetch.fetch(webView, url) else Sefaz.fetchDirect(url)
                 fetch = r
                 showFetch(r)
+                val gotReceipt = r.looksLikeReceipt
                 setStatus(
-                    if (r.code in 200..299) "SEFAZ answered (HTTP ${r.code}, ${r.bytes} bytes in ${r.ms} ms)."
-                    else "SEFAZ answered with an error: HTTP ${r.code} ${r.message}"
+                    when {
+                        gotReceipt -> "$modeName: receipt page received (${r.bytes} characters in ${r.ms} ms)."
+                        r.code in 200..299 || r.code == 0 -> "$modeName: SEFAZ answered, but it isn't the receipt page. See the notes below."
+                        else -> "$modeName: SEFAZ answered with an error: HTTP ${r.code} ${r.message}"
+                    }
                 )
-                if (r.code !in 200..299) {
+                if (r.code > 0 && r.code !in 200..299) {
                     showError(StepError("Getting the SEFAZ page", HttpError(r.code, r.message, Nfce.htmlToText(r.body).take(400))), keepStatus = true)
                 }
             } catch (c: CancellationException) {
@@ -238,7 +260,7 @@ class MainActivity : ComponentActivity() {
             } catch (t: Throwable) {
                 showError(StepError("Getting the SEFAZ page", t))
             } finally {
-                btnFetch.isEnabled = true
+                setFetchEnabled(true)
                 btnPick.isEnabled = true
                 sectionReport.visibility = View.VISIBLE
             }
@@ -251,11 +273,16 @@ class MainActivity : ComponentActivity() {
     private fun showFetch(r: FetchResult) {
         sectionFetch.visibility = View.VISIBLE
         txtFetchSummary.text = buildString {
-            appendLine("HTTP ${r.code} ${r.message}  ·  ${r.protocol}  ·  ${r.ms} ms")
+            appendLine("Mode: ${r.mode}")
+            appendLine(if (r.looksLikeReceipt) "✔ This is the receipt page." else "✖ This is NOT the receipt page.")
+            appendLine("HTTP ${if (r.code > 0) r.code.toString() else "-"} ${r.message}  ·  ${r.protocol}  ·  ${r.ms} ms")
             appendLine("Type: ${r.contentType ?: "(none)"}  ·  read as ${r.charset}")
             appendLine("Size: ${r.bytes} bytes")
             if (r.finalUrl != r.requestUrl) appendLine("Ended at: ${r.finalUrl}")
             r.redirects.forEach { appendLine("Redirect: $it") }
+            appendLine()
+            appendLine("Steps:")
+            r.steps.forEach { appendLine("  $it") }
             appendLine()
             r.analysis().forEach { appendLine("• $it") }
         }.trim()
@@ -297,7 +324,9 @@ class MainActivity : ComponentActivity() {
         txtDecodeLog.visibility = View.GONE
         sectionFetch.visibility = View.GONE
         sectionReport.visibility = View.GONE
-        btnFetch.isEnabled = false
+        setFetchEnabled(false)
+        webView.stopLoading()
+        webView.visibility = View.GONE
     }
 
     private fun setStatus(s: String) { txtStatus.text = s }
@@ -348,8 +377,11 @@ class MainActivity : ComponentActivity() {
         }
         fetch?.let { r ->
             appendLine()
-            appendLine("== SEFAZ request ==")
-            appendLine("GET ${r.requestUrl}")
+            appendLine("== SEFAZ (${r.mode}) ==")
+            appendLine(if (r.looksLikeReceipt) "Receipt page: YES" else "Receipt page: NO")
+            r.steps.forEach { appendLine("step: $it") }
+            appendLine()
+            appendLine("Request for ${r.requestUrl}")
             appendLine(r.requestHeaders)
             appendLine()
             appendLine("== SEFAZ response ==")
